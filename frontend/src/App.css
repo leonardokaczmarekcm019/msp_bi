@@ -47,6 +47,24 @@ table {
   border-collapse: collapse;
 }
 
+.integracao-endpoint {
+  filter: blur(5px);
+  transition: filter 0.15s ease;
+}
+
+.integracao-endpoint:hover,
+.integracao-endpoint:focus {
+  filter: none;
+}
+
+.tabela-relatorio-container {
+  overflow-x: auto;
+}
+
+.tabela-relatorio {
+  min-width: max-content;
+}
+
 th,
 td {
   border: 1px solid #ccc;
@@ -94,6 +112,27 @@ td {
   .filtros {
     display: none;
   }
+
+  .tabela-relatorio-container {
+    overflow: visible;
+  }
+
+  .tabela-relatorio {
+    width: 100%;
+    min-width: 0;
+    table-layout: fixed;
+    font-size: 7pt;
+  }
+
+  .tabela-relatorio th,
+  .tabela-relatorio td {
+    overflow-wrap: anywhere;
+    padding: 3px;
+  }
+}
+
+@page {
+  size: landscape;
 }
 
 .paineis-dashboard {

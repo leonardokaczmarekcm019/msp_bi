@@ -4,13 +4,26 @@ import { baixarCsv } from "../exportar";
 
 type Alerta = {
   id: number;
+  idExterno: string | null;
   mensagem: string;
   prioridade: string;
   severidade: string | null;
   data: string | null;
-  tipoAlerta: { nome: string } | null;
-  dispositivo: { nome: string } | null;
-  servicoRede: { nome: string } | null;
+  notificacao: boolean;
+  tipoAlerta: { nome: string; descricao: string } | null;
+  dispositivo: {
+    nome: string;
+    endereco_mac: string | null;
+    endereco_ip: string | null;
+    url: string | null;
+    modelo: { nome: string } | null;
+    fabricante: { nome: string } | null;
+  } | null;
+  servicoRede: {
+    nome: string;
+    endereco_ip: string;
+    url: string | null;
+  } | null;
   fonteDados: {
     plataforma: string;
     organizacao: { nome: string } | null;
@@ -71,14 +84,46 @@ function RelatorioAlertas({ autorizacao }: { autorizacao: string }) {
 
   function exportarPlanilha() {
     baixarCsv("alertas", [
-      ["ID", "Mensagem", "Tipo", "Recurso", "Prioridade", "Severidade", "Organização", "Fonte", "Data"],
+      [
+        "ID",
+        "ID externo",
+        "Mensagem",
+        "Tipo",
+        "Descrição do tipo",
+        "Tipo de recurso",
+        "Recurso",
+        "IP",
+        "MAC",
+        "Modelo",
+        "Fabricante",
+        "URL do recurso",
+        "Prioridade",
+        "Severidade",
+        "Notificação",
+        "Organização",
+        "Fonte",
+        "Data",
+      ],
       ...filtrados.map((alerta) => [
         alerta.id,
+        alerta.idExterno,
         alerta.mensagem,
         alerta.tipoAlerta?.nome,
+        alerta.tipoAlerta?.descricao,
+        alerta.dispositivo
+          ? "Dispositivo"
+          : alerta.servicoRede
+            ? "Serviço de rede"
+            : "",
         alerta.dispositivo?.nome ?? alerta.servicoRede?.nome,
+        alerta.dispositivo?.endereco_ip ?? alerta.servicoRede?.endereco_ip,
+        alerta.dispositivo?.endereco_mac,
+        alerta.dispositivo?.modelo?.nome,
+        alerta.dispositivo?.fabricante?.nome,
+        alerta.dispositivo?.url ?? alerta.servicoRede?.url,
         alerta.prioridade,
         alerta.severidade,
+        alerta.notificacao ? "Sim" : "Não",
         alerta.fonteDados?.organizacao?.nome,
         alerta.fonteDados?.plataforma,
         alerta.data?.slice(0, 10),
@@ -122,38 +167,70 @@ function RelatorioAlertas({ autorizacao }: { autorizacao: string }) {
         <>
           <p>{filtrados.length} alerta(s)</p>
 
-          <table>
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Mensagem</th>
-                <th>Tipo</th>
-                <th>Dispositivo ou serviço</th>
-                <th>Prioridade</th>
-                <th>Severidade</th>
-                <th>Organização</th>
-                <th>Fonte</th>
-                <th>Data</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtrados.map((alerta) => (
-                <tr key={alerta.id}>
-                  <td>{alerta.id}</td>
-                  <td>{alerta.mensagem}</td>
-                  <td>{alerta.tipoAlerta?.nome ?? "-"}</td>
-                  <td>
-                    {alerta.dispositivo?.nome ?? alerta.servicoRede?.nome ?? "-"}
-                  </td>
-                  <td>{alerta.prioridade}</td>
-                  <td>{alerta.severidade ?? "-"}</td>
-                  <td>{alerta.fonteDados?.organizacao?.nome ?? "-"}</td>
-                  <td>{alerta.fonteDados?.plataforma ?? "-"}</td>
-                  <td>{alerta.data?.slice(0, 10) ?? "-"}</td>
+          <div className="tabela-relatorio-container">
+            <table className="tabela-relatorio">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>ID externo</th>
+                  <th>Mensagem</th>
+                  <th>Tipo</th>
+                  <th>Descrição do tipo</th>
+                  <th>Tipo de recurso</th>
+                  <th>Recurso</th>
+                  <th>IP</th>
+                  <th>MAC</th>
+                  <th>Modelo</th>
+                  <th>Fabricante</th>
+                  <th>URL do recurso</th>
+                  <th>Prioridade</th>
+                  <th>Severidade</th>
+                  <th>Notificação</th>
+                  <th>Organização</th>
+                  <th>Fonte</th>
+                  <th>Data</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {filtrados.map((alerta) => (
+                  <tr key={alerta.id}>
+                    <td>{alerta.id}</td>
+                    <td>{alerta.idExterno ?? "-"}</td>
+                    <td>{alerta.mensagem}</td>
+                    <td>{alerta.tipoAlerta?.nome ?? "-"}</td>
+                    <td>{alerta.tipoAlerta?.descricao ?? "-"}</td>
+                    <td>
+                      {alerta.dispositivo
+                        ? "Dispositivo"
+                        : alerta.servicoRede
+                          ? "Serviço de rede"
+                          : "-"}
+                    </td>
+                    <td>
+                      {alerta.dispositivo?.nome ?? alerta.servicoRede?.nome ?? "-"}
+                    </td>
+                    <td>
+                      {alerta.dispositivo?.endereco_ip ??
+                        alerta.servicoRede?.endereco_ip ??
+                        "-"}
+                    </td>
+                    <td>{alerta.dispositivo?.endereco_mac ?? "-"}</td>
+                    <td>{alerta.dispositivo?.modelo?.nome ?? "-"}</td>
+                    <td>{alerta.dispositivo?.fabricante?.nome ?? "-"}</td>
+                    <td>
+                      {alerta.dispositivo?.url ?? alerta.servicoRede?.url ?? "-"}
+                    </td>
+                    <td>{alerta.prioridade}</td>
+                    <td>{alerta.severidade ?? "-"}</td>
+                    <td>{alerta.notificacao ? "Sim" : "Não"}</td>
+                    <td>{alerta.fonteDados?.organizacao?.nome ?? "-"}</td>
+                    <td>{alerta.fonteDados?.plataforma ?? "-"}</td>
+                    <td>{alerta.data?.slice(0, 10) ?? "-"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </>
       )}
     </div>

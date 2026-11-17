@@ -4,12 +4,34 @@ import { baixarCsv } from "../exportar";
 
 type Tarefa = {
   id: number;
+  idExterno: string | null;
   nome: string;
+  descricao: string | null;
   prioridade: string | null;
+  prazo: string | null;
+  porcentagem_progresso: number | null;
   data_criacao: string | null;
+  data_conclusao: string | null;
+  tecnicos: string[];
+  quadro: string | null;
+  organizacao: string | null;
+  fonte: string | null;
   categoriaTarefa: {
+    idExterno: string | null;
     nome: string;
   } | null;
+};
+
+type TarefaApi = Omit<
+  Tarefa,
+  "tecnicos" | "quadro" | "organizacao" | "fonte"
+>;
+type DetalhesTarefa = {
+  id: number;
+  tecnicos: string[];
+  quadro: string | null;
+  organizacao: string | null;
+  fonte: string | null;
 };
 
 function RelatorioTarefas({ autorizacao }: { autorizacao: string }) {
@@ -22,16 +44,39 @@ function RelatorioTarefas({ autorizacao }: { autorizacao: string }) {
   useEffect(() => {
     let ativo = true;
 
-    requisicao("/api/tarefas", autorizacao)
-      .then((resposta) => {
+    Promise.all([
+      requisicao("/api/tarefas", autorizacao).then((resposta) => {
         if (!resposta.ok) {
           throw new Error(`Erro ao carregar tarefas: HTTP ${resposta.status}`);
         }
-        return resposta.json();
-      })
-      .then((dados: Tarefa[]) => {
+        return resposta.json() as Promise<TarefaApi[]>;
+      }),
+      requisicao("/api/tarefas/relatorio-detalhes", autorizacao).then(
+        (resposta) => {
+          if (!resposta.ok) {
+            throw new Error(
+              `Erro ao carregar detalhes das tarefas: HTTP ${resposta.status}`,
+            );
+          }
+          return resposta.json() as Promise<DetalhesTarefa[]>;
+        },
+      ),
+    ])
+      .then(([dados, detalhesTecnicos]) => {
         if (ativo) {
-          setTarefas(dados);
+          const detalhesPorTarefa = new Map(
+            detalhesTecnicos.map((detalhes) => [detalhes.id, detalhes]),
+          );
+          setTarefas(
+            dados.map((tarefa) => ({
+              ...tarefa,
+              tecnicos: detalhesPorTarefa.get(tarefa.id)?.tecnicos ?? [],
+              quadro: detalhesPorTarefa.get(tarefa.id)?.quadro ?? null,
+              organizacao:
+                detalhesPorTarefa.get(tarefa.id)?.organizacao ?? null,
+              fonte: detalhesPorTarefa.get(tarefa.id)?.fonte ?? null,
+            })),
+          );
           setErro("");
         }
       })
@@ -59,13 +104,39 @@ function RelatorioTarefas({ autorizacao }: { autorizacao: string }) {
 
   function exportarPlanilha() {
     baixarCsv("tarefas", [
-      ["ID", "Nome", "Categoria", "Prioridade", "Criação"],
+      [
+        "ID",
+        "ID externo",
+        "Nome",
+        "Descrição",
+        "ID externo da categoria",
+        "Categoria",
+        "Prioridade",
+        "Técnicos",
+        "Quadro",
+        "Organização",
+        "Fonte",
+        "Prazo",
+        "Progresso (%)",
+        "Criação",
+        "Conclusão",
+      ],
       ...filtradas.map((tarefa) => [
         tarefa.id,
+        tarefa.idExterno,
         tarefa.nome,
+        tarefa.descricao,
+        tarefa.categoriaTarefa?.idExterno,
         tarefa.categoriaTarefa?.nome,
         tarefa.prioridade,
+        tarefa.tecnicos.join(", "),
+        tarefa.quadro,
+        tarefa.organizacao,
+        tarefa.fonte,
+        tarefa.prazo?.slice(0, 10),
+        tarefa.porcentagem_progresso,
         tarefa.data_criacao?.slice(0, 10),
+        tarefa.data_conclusao?.slice(0, 10),
       ]),
     ]);
   }
@@ -95,28 +166,50 @@ function RelatorioTarefas({ autorizacao }: { autorizacao: string }) {
         <>
           <p>{filtradas.length} tarefa(s)</p>
 
-          <table>
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Nome</th>
-                <th>Categoria</th>
-                <th>Prioridade</th>
-                <th>Criação</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtradas.map((tarefa) => (
-                <tr key={tarefa.id}>
-                  <td>{tarefa.id}</td>
-                  <td>{tarefa.nome}</td>
-                  <td>{tarefa.categoriaTarefa?.nome ?? "-"}</td>
-                  <td>{tarefa.prioridade ?? "-"}</td>
-                  <td>{tarefa.data_criacao?.slice(0, 10) ?? "-"}</td>
+          <div className="tabela-relatorio-container">
+            <table className="tabela-relatorio">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>ID externo</th>
+                  <th>Nome</th>
+                  <th>Descrição</th>
+                  <th>ID externo da categoria</th>
+                  <th>Categoria</th>
+                  <th>Prioridade</th>
+                  <th>Técnicos</th>
+                  <th>Quadro</th>
+                  <th>Organização</th>
+                  <th>Fonte</th>
+                  <th>Prazo</th>
+                  <th>Progresso (%)</th>
+                  <th>Criação</th>
+                  <th>Conclusão</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {filtradas.map((tarefa) => (
+                  <tr key={tarefa.id}>
+                    <td>{tarefa.id}</td>
+                    <td>{tarefa.idExterno ?? "-"}</td>
+                    <td>{tarefa.nome}</td>
+                    <td>{tarefa.descricao ?? "-"}</td>
+                    <td>{tarefa.categoriaTarefa?.idExterno ?? "-"}</td>
+                    <td>{tarefa.categoriaTarefa?.nome ?? "-"}</td>
+                    <td>{tarefa.prioridade ?? "-"}</td>
+                    <td>{tarefa.tecnicos.join(", ") || "-"}</td>
+                    <td>{tarefa.quadro ?? "-"}</td>
+                    <td>{tarefa.organizacao ?? "-"}</td>
+                    <td>{tarefa.fonte ?? "-"}</td>
+                    <td>{tarefa.prazo?.slice(0, 10) ?? "-"}</td>
+                    <td>{tarefa.porcentagem_progresso ?? "-"}</td>
+                    <td>{tarefa.data_criacao?.slice(0, 10) ?? "-"}</td>
+                    <td>{tarefa.data_conclusao?.slice(0, 10) ?? "-"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </>
       )}
     </div>

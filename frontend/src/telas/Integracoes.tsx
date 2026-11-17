@@ -200,6 +200,17 @@ function Integracoes({ autorizacao }: { autorizacao: string }) {
     return `${window.location.origin}/api/webhooks/${integracao.webhookToken}`;
   }
 
+  function rotuloAutenticacao(autenticacao: string | null) {
+    switch (autenticacao) {
+      case "BASIC":
+        return "Basic";
+      case "BEARER":
+        return "Bearer";
+      default:
+        return "Nenhuma";
+    }
+  }
+
   return (
     <div>
       <h2>Integrações</h2>
@@ -335,13 +346,19 @@ function Integracoes({ autorizacao }: { autorizacao: string }) {
           <tbody>
             {integracoes.map((integracao) => (
               <tr key={integracao.id}>
-                <td>{integracao.tipo === "API" ? "API Basic" : "Webhook"}</td>
+                <td>{integracao.tipo === "API" ? "API" : "Webhook"}</td>
                 <td>
-                  {integracao.tipo === "WEBHOOK"
-                    ? endpointWebhook(integracao)
-                    : integracao.url || "—"}
+                  <span className="integracao-endpoint" tabIndex={0}>
+                    {integracao.tipo === "WEBHOOK"
+                      ? endpointWebhook(integracao)
+                      : integracao.url || "—"}
+                  </span>
                 </td>
-                <td>{integracao.tipo === "API" ? "Basic" : "—"}</td>
+                <td>
+                  {integracao.tipo === "API"
+                    ? rotuloAutenticacao(integracao.autenticacao)
+                    : "—"}
+                </td>
                 <td>{integracao.tipo === "API" ? integracao.usuario || "—" : "—"}</td>
                 <td>{integracao.ativo ? "Ativa" : "Inativa"}</td>
                 <td>

@@ -57,7 +57,7 @@ function Login({ aoEntrar }: LoginProps) {
   return (
     <form className="login" onSubmit={enviarFormulario}>
       <h1>MSP BI</h1>
-      <p>Protótipo local: informe seu e-mail para entrar.</p>
+      <p>Informe seu e-mail para entrar.</p>
 
       <label>
         E-mail

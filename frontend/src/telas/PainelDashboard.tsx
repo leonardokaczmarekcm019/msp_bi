@@ -16,36 +16,20 @@ import {
 } from "recharts";
 
 import { mensagemExcecao, requisicao } from "../api";
-
-type TipoPainel = "chamados" | "tarefas" | "alertas";
-type TipoGrafico = "barras" | "linha" | "pizza";
-type Agrupamento = "categoria" | "prioridade" | "organizacao" | "data";
-type Periodo = "todos" | "7" | "30";
-type Situacao = "todos" | "ativos" | "concluidos";
-
-type Opcao = {
-  id: number;
-  nome: string;
-};
-
-type Registro = {
-  id: number;
-  data: string | null;
-  ativo: boolean | null;
-  organizacao: Opcao | null;
-  tecnicos: Opcao[];
-  categoria: string | null;
-  prioridade: string | null;
-};
-
-type Configuracao = {
-  grafico: TipoGrafico;
-  agrupamento: Agrupamento;
-  periodo: Periodo;
-  situacao: Situacao;
-  organizacao: string;
-  tecnico: string;
-};
+import {
+  agruparRegistros,
+  filtrarRegistros,
+  listarOpcoes,
+} from "./dadosDashboard";
+import type {
+  Agrupamento,
+  Configuracao,
+  Periodo,
+  Registro,
+  Situacao,
+  TipoGrafico,
+  TipoPainel,
+} from "./dadosDashboard";
 
 type EstadoConfiguracao = {
   configuracao: Configuracao;
@@ -134,52 +118,38 @@ function carregarConfiguracao(tipo: TipoPainel): EstadoConfiguracao {
   }
 }
 
-function listarOpcoes(opcoes: (Opcao | null)[]): Opcao[] {
-  const porId = new Map<number, Opcao>();
-
-  for (const opcao of opcoes) {
-    if (opcao !== null) {
-      porId.set(opcao.id, opcao);
-    }
-  }
-
-  return [...porId.values()].sort((a, b) => a.nome.localeCompare(b.nome));
-}
-
-function primeiroDia(periodo: Periodo): string | null {
-  if (periodo === "todos") {
-    return null;
-  }
-
-  const hoje = new Date();
-  const dias = Number(periodo);
-
-  const inicio = new Date(
-    Date.UTC(
-      hoje.getUTCFullYear(),
-      hoje.getUTCMonth(),
-      hoje.getUTCDate() - (dias - 1),
-    ),
-  );
-
-  return inicio.toISOString().slice(0, 10);
-}
-
-function hojeUtc(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
 function PainelDashboard({ tipo, titulo, autorizacao, versao }: Props) {
   const [registros, setRegistros] = useState<Registro[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
   const [coresOrganizacao, setCoresOrganizacao] = useState<Record<number, string>>({});
+  const [erroCores, setErroCores] = useState("");
 
   useEffect(() => {
-    requisicao("/api/cores-organizacao", autorizacao)
-      .then((resposta) => (resposta.ok ? resposta.json() : {}))
-      .then(setCoresOrganizacao)
-      .catch(() => setCoresOrganizacao({}));
+    let ativo = true;
+
+    async function carregarCores() {
+      try {
+        const resposta = await requisicao("/api/cores-organizacao", autorizacao);
+        if (!resposta.ok) {
+          throw new Error(`HTTP ${resposta.status}`);
+        }
+        const cores: Record<number, string> = await resposta.json();
+        if (ativo) {
+          setCoresOrganizacao(cores);
+          setErroCores("");
+        }
+      } catch (erro) {
+        console.error("Erro ao carregar cores das organizações:", erro);
+        if (ativo) {
+          setCoresOrganizacao({});
+          setErroCores("Não foi possível carregar as cores das organizações.");
+        }
+      }
+    }
+
+    carregarCores();
+    return () => { ativo = false; };
   }, [autorizacao, versao]);
 
   const [estadoConfig, setEstadoConfig] = useState<EstadoConfiguracao>(
@@ -256,83 +226,10 @@ function PainelDashboard({ tipo, titulo, autorizacao, versao }: Props) {
     registros.flatMap((registro) => registro.tecnicos),
   );
 
-  const inicio = primeiroDia(config.periodo);
-  const hoje = hojeUtc();
-
-  const filtrados = registros.filter((registro) => {
-    if (inicio !== null) {
-      if (registro.data === null || registro.data < inicio || registro.data > hoje) {
-        return false;
-      }
-    }
-
-    if (
-      config.organizacao !== "" &&
-      String(registro.organizacao?.id) !== config.organizacao
-    ) {
-      return false;
-    }
-
-    if (
-      tipo !== "alertas" &&
-      config.tecnico !== "" &&
-      !registro.tecnicos.some(
-        (tecnico) => String(tecnico.id) === config.tecnico,
-      )
-    ) {
-      return false;
-    }
-
-    if (tipo !== "alertas") {
-      if (config.situacao === "ativos" && registro.ativo !== true) {
-        return false;
-      }
-
-      if (config.situacao === "concluidos" && registro.ativo !== false) {
-        return false;
-      }
-    }
-
-    return true;
-  });
-
-  const contagem = new Map<string, number>();
-  const corPorNome = new Map<string, string>();
+  const filtrados = filtrarRegistros(registros, config, tipo);
+  const dadosGrafico = agruparRegistros(filtrados, config.agrupamento, coresOrganizacao);
   const corFiltrada =
     config.organizacao !== "" ? coresOrganizacao[Number(config.organizacao)] : undefined;
-
-  for (const registro of filtrados) {
-    let nome: string;
-
-    switch (config.agrupamento) {
-      case "categoria":
-        nome = registro.categoria ?? "Não informado";
-        break;
-
-      case "prioridade":
-        nome = registro.prioridade ?? "Não informada";
-        break;
-
-      case "organizacao":
-        nome = registro.organizacao
-          ? `${registro.organizacao.nome} (#${registro.organizacao.id})`
-          : "Não informada";
-        if (registro.organizacao && coresOrganizacao[registro.organizacao.id]) {
-          corPorNome.set(nome, coresOrganizacao[registro.organizacao.id]);
-        }
-        break;
-
-      case "data":
-        nome = registro.data ?? "Sem data";
-        break;
-    }
-
-    contagem.set(nome, (contagem.get(nome) ?? 0) + 1);
-  }
-
-  const dadosGrafico = [...contagem.entries()]
-    .map(([nome, quantidade]) => ({ nome, quantidade }))
-    .sort((a, b) => a.nome.localeCompare(b.nome));
 
   const organizacaoSalvaExiste = organizacoes.some(
     (item) => String(item.id) === config.organizacao,
@@ -458,6 +355,7 @@ function PainelDashboard({ tipo, titulo, autorizacao, versao }: Props) {
       </div>
 
       {estadoConfig.aviso && <p role="status">{estadoConfig.aviso}</p>}
+      {erroCores && <p role="status">{erroCores}</p>}
       {carregando && <p>Carregando dados...</p>}
       {erro && <p className="erro" role="alert">{erro}</p>}
 
@@ -481,7 +379,7 @@ function PainelDashboard({ tipo, titulo, autorizacao, versao }: Props) {
                       {dadosGrafico.map((item, indice) => (
                         <Cell
                           key={item.nome}
-                          fill={corPorNome.get(item.nome) ?? cores[indice % cores.length]}
+                          fill={item.cor ?? cores[indice % cores.length]}
                         />
                       ))}
                     </Pie>
@@ -517,7 +415,7 @@ function PainelDashboard({ tipo, titulo, autorizacao, versao }: Props) {
                       {dadosGrafico.map((item) => (
                         <Cell
                           key={item.nome}
-                          fill={corPorNome.get(item.nome) ?? corFiltrada ?? "#4f46e5"}
+                          fill={item.cor ?? corFiltrada ?? "#4f46e5"}
                         />
                       ))}
                     </Bar>

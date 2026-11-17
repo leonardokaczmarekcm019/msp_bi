@@ -1,7 +1,5 @@
 package com.example.msp_bi.service;
 
-import java.math.BigDecimal;
-import java.time.Instant;
 import java.util.Date;
 import java.util.Map;
 
@@ -189,22 +187,7 @@ public class GravacaoChamadoService {
     }
 
     private Date data(Object valor, String campo) {
-        if (valor == null) {
-            return null;
-        }
-
-        if (!(valor instanceof Number numero)) {
-            throw new IllegalArgumentException(
-                    "O campo " + campo + " deve ser um timestamp em segundos");
-        }
-
-        try {
-            long segundos = new BigDecimal(numero.toString()).longValueExact();
-            return Date.from(Instant.ofEpochSecond(segundos));
-        } catch (ArithmeticException | java.time.DateTimeException e) {
-            throw new IllegalArgumentException(
-                    "Timestamp inválido no campo " + campo, e);
-        }
+        return DataIntegracao.converter(valor, campo);
     }
 
     private String textoObrigatorio(Object valor, String campo, int tamanhoMaximo) {

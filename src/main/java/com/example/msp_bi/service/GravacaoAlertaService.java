@@ -1,11 +1,5 @@
 package com.example.msp_bi.service;
 
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
-import java.time.format.DateTimeParseException;
 import java.util.Date;
 import java.util.Map;
 
@@ -154,26 +148,6 @@ public class GravacaoAlertaService {
     }
 
     private Date data(Object valor, String campo) {
-        if (valor == null) {
-            return null;
-        }
-        if (!(valor instanceof String texto)) {
-            throw new IllegalArgumentException(campo + " deve ser uma data ISO 8601");
-        }
-        try {
-            Instant instante;
-            if (texto.length() == 10) {
-                instante = LocalDate.parse(texto).atStartOfDay().toInstant(ZoneOffset.UTC);
-            } else {
-                try {
-                    instante = OffsetDateTime.parse(texto).toInstant();
-                } catch (DateTimeParseException e) {
-                    instante = LocalDateTime.parse(texto).toInstant(ZoneOffset.UTC);
-                }
-            }
-            return Date.from(instante);
-        } catch (DateTimeParseException e) {
-            throw new IllegalArgumentException(campo + " deve ser uma data ISO 8601 válida", e);
-        }
+        return DataIntegracao.converter(valor, campo);
     }
 }

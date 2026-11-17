@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -20,6 +21,14 @@ import com.example.msp_bi.repository.UsuarioRepository;
 @RequestMapping("/tarefas")
 public class TarefaController {
 
+    public record DetalhesTarefa(
+            Long id,
+            List<String> tecnicos,
+            String quadro,
+            String organizacao,
+            String fonte) {
+    }
+
     private final TarefaRepository repository;
     private final UsuarioRepository usuarioRepository;
 
@@ -34,6 +43,30 @@ public class TarefaController {
     @GetMapping
     public List<Tarefa> listar() {
         return repository.findAll();
+    }
+
+    @GetMapping("/relatorio-detalhes")
+    @Transactional(readOnly = true)
+    public List<DetalhesTarefa> listarDetalhesDoRelatorio() {
+        return repository.findAll().stream()
+                .map(tarefa -> {
+                    var categoria = tarefa.getCategoriaTarefa();
+                    var quadro = categoria == null ? null : categoria.getQuadroTarefa();
+                    var fonte = quadro == null ? null : quadro.getFonteDados();
+                    var organizacao = fonte == null ? null : fonte.getOrganizacao();
+
+                    return new DetalhesTarefa(
+                            tarefa.getId(),
+                            tarefa.getTecnicos() == null
+                                    ? List.of()
+                                    : tarefa.getTecnicos().stream()
+                                            .map(tecnico -> tecnico.getNome())
+                                            .toList(),
+                            quadro == null ? null : quadro.getNome(),
+                            organizacao == null ? null : organizacao.getNome(),
+                            fonte == null ? null : fonte.getPlataforma());
+                })
+                .toList();
     }
 
     @PostMapping
