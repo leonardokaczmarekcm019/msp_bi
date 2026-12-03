@@ -93,7 +93,8 @@ td {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  width: 360px;
+  width: 640px;
+  max-width: calc(100% - 32px);
   padding: 24px;
   background: #fff;
   border-radius: 8px;
@@ -101,7 +102,6 @@ td {
 
 .modal-integracao {
   box-sizing: border-box;
-  max-width: 100%;
   max-height: 100vh;
   overflow-y: auto;
 }
