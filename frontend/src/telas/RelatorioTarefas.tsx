@@ -144,13 +144,32 @@ function RelatorioTarefas({ autorizacao }: { autorizacao: string }) {
   return (
     <div>
       <div className="filtros">
-        <input
-          placeholder="Buscar pelo nome"
-          value={busca}
-          onChange={(e) => setBusca(e.target.value)}
-        />
-        <input type="date" value={de} onChange={(e) => setDe(e.target.value)} />
-        <input type="date" value={ate} onChange={(e) => setAte(e.target.value)} />
+        <div>
+          <label>Nome</label>
+          <input
+            placeholder="Buscar pelo nome"
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+          />
+        </div>
+
+        <div>
+          <label>Data de início</label>
+          <input 
+            type="date" 
+            value={de} 
+            onChange={(e) => setDe(e.target.value)}
+          />
+        </div>
+
+        <div>
+          <label>Data de término</label>
+          <input 
+            type="date" 
+            value={ate} 
+            onChange={(e) => setAte(e.target.value)}
+          />
+        </div>
       </div>
 
       <div className="filtros">

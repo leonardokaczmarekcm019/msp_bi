@@ -134,26 +134,47 @@ function RelatorioChamados({ autorizacao }: { autorizacao: string }) {
   return (
     <div>
       <div className="filtros">
-        <input
-          placeholder="Buscar pelo título"
-          value={busca}
-          onChange={(e) => setBusca(e.target.value)}
-        />
+        <div>
+          <label>Título</label>
+          <input
+            placeholder="Buscar pelo título"
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+          />
+        </div>
 
-        <select
-          value={organizacao}
-          onChange={(e) => setOrganizacao(e.target.value)}
-        >
-          <option value="">Todas as organizações</option>
-          {organizacoes.map((nome) => (
-            <option key={nome} value={nome}>
-              {nome}
-            </option>
-          ))}
-        </select>
+        <div>
+          <label>Organização</label>
+          <select
+            value={organizacao}
+            onChange={(e) => setOrganizacao(e.target.value)}
+          >
+            <option value="">Todas as organizações</option>
+            {organizacoes.map((nome) => (
+              <option key={nome} value={nome}>
+                {nome}
+              </option>
+            ))}
+          </select>
+        </div>
 
-        <input type="date" value={de} onChange={(e) => setDe(e.target.value)} />
-        <input type="date" value={ate} onChange={(e) => setAte(e.target.value)} />
+        <div>
+          <label>Data de início</label>
+          <input 
+            type="date" 
+            value={de} 
+            onChange={(e) => setDe(e.target.value)}
+          />
+        </div>
+
+        <div>
+          <label>Data de término</label>
+          <input 
+            type="date" 
+            value={ate} 
+            onChange={(e) => setAte(e.target.value)}
+          />
+        </div>
       </div>
 
       <div className="filtros">

@@ -119,6 +119,21 @@ td {
   margin: 12px 0;
 }
 
+.filtros > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.filtros > div label {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.filtros > div input {
+  margin: 0;
+}
+
 @media print {
   nav,
   .filtros {
