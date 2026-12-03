@@ -5,10 +5,89 @@ type TipoIntegracao = "API" | "WEBHOOK";
 
 type Autenticacao = "NENHUMA" | "BASIC" | "BEARER";
 
+type TipoFonte = "CHAMADO" | "ALERTA" | "TAREFA";
+
 type FonteDados = {
   id: number;
   plataforma: string;
-  tipoFonte: string;
+  tipoFonte: TipoFonte;
+};
+
+const usuario = {
+  campo: "usuario",
+  campos: { nome: "nome", email: "email", numero: "numero" },
+};
+
+const modelosMapeamento: Record<TipoFonte, object> = {
+  CHAMADO: {
+    idExterno: "idExterno",
+    titulo: "titulo",
+    url: "url",
+    descricao: "descricao",
+    impedido: "impedido",
+    suspenso: "suspenso",
+    excluido: "excluido",
+    arquivado: "arquivado",
+    dataAbertura: "dataAbertura",
+    dataConclusao: "dataConclusao",
+    solicitante: { ...usuario, campo: "solicitante" },
+    responsavel: { ...usuario, campo: "responsavel" },
+    categoria: { campo: "categoria", campos: { nome: "nome" } },
+    prioridade: { campo: "prioridade", campos: { nome: "nome" } },
+    tipoChamado: { campo: "tipoChamado", campos: { nome: "nome" } },
+  },
+  ALERTA: {
+    idExterno: "idExterno",
+    mensagem: "mensagem",
+    prioridade: "prioridade",
+    severidade: "severidade",
+    data: "data",
+    notificacao: "notificacao",
+    tipoAlerta: {
+      campo: "tipoAlerta",
+      campos: { nome: "nome", descricao: "descricao" },
+    },
+    dispositivo: {
+      campo: "dispositivo",
+      campos: {
+        nome: "nome",
+        endereco_mac: "endereco_mac",
+        endereco_ip: "endereco_ip",
+        url: "url",
+        fabricante: { campo: "fabricante", campos: { nome: "nome" } },
+        modelo: { campo: "modelo", campos: { nome: "nome" } },
+      },
+    },
+    servicoRede: {
+      campo: "servicoRede",
+      campos: { nome: "nome", endereco_ip: "endereco_ip", url: "url" },
+    },
+  },
+  TAREFA: {
+    idExterno: "idExterno",
+    nome: "nome",
+    categorias: {
+      campo: "categorias",
+      campos: {
+        id: "id",
+        nome: "nome",
+        tarefas: {
+          campo: "tarefas",
+          campos: {
+            id: "id",
+            nome: "nome",
+            descricao: "descricao",
+            prioridade: "prioridade",
+            prazo: "prazo",
+            data_criacao: "data_criacao",
+            data_conclusao: "data_conclusao",
+            porcentagem_progresso: "porcentagem_progresso",
+            responsavel: { ...usuario, campo: "responsavel" },
+          },
+        },
+      },
+    },
+  },
 };
 
 type Integracao = {
@@ -105,6 +184,10 @@ function Integracoes({ autorizacao }: { autorizacao: string }) {
 
   function novo() {
     limparFormulario();
+    const fonte = fontes.find((item) => String(item.id) === fonteId);
+    if (fonte) {
+      setMapeamento(JSON.stringify(modelosMapeamento[fonte.tipoFonte], null, 2));
+    }
     setErro("");
     setModalAberto(true);
   }
@@ -228,7 +311,7 @@ function Integracoes({ autorizacao }: { autorizacao: string }) {
 
       {modalAberto && (
         <div className="modal-fundo">
-          <form className="modal" onSubmit={salvar}>
+          <form className="modal modal-integracao" onSubmit={salvar}>
             <h3>{editandoId ? "Editar integração" : "Nova integração"}</h3>
 
             <label>
@@ -287,10 +370,15 @@ function Integracoes({ autorizacao }: { autorizacao: string }) {
                   />
                 )}
 
+                <label htmlFor="mapeamento">Mapeamento JSON</label>
+                <p>Substitua os valores pelos nomes dos campos no JSON da API.</p>
                 <textarea
+                  id="mapeamento"
                   placeholder="Mapeamento JSON"
                   value={mapeamento}
                   onChange={(e) => setMapeamento(e.target.value)}
+                  rows={12}
+                  spellCheck={false}
                   required
                 />
               </>
